@@ -55,8 +55,10 @@ class MainActivity : AppCompatActivity() {
 
     fun tambahData(db: FirebaseFirestore,provinsi:String, ibukota: String) {
         val dataBaru = dtProvinsi(provinsi, ibukota)
+
         db.collection("tbProvinsi")
-            .add(dataBaru)
+            .document(dataBaru.provinsi)
+            .set(dataBaru)
             .addOnSuccessListener {
                 binding.etProvinsi.setText("")
                 binding.etIbukota.setText("")
