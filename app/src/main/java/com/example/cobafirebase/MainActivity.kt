@@ -2,8 +2,6 @@ package com.example.cobafirebase
 
 import android.os.Bundle
 import android.util.Log
-import android.widget.Adapter
-import android.widget.ArrayAdapter
 import android.widget.SimpleAdapter
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -24,7 +22,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        binding  = ActivityMainBinding.inflate(layoutInflater)
+        binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
@@ -41,8 +39,8 @@ class MainActivity : AppCompatActivity() {
             arrayOf<String>("Pro", "Ibu"),
             intArrayOf(android.R.id.text1, android.R.id.text2)
         )
-        binding.lvData.adapter = lvAdapter
 
+        binding.lvData.adapter = lvAdapter
         binding.btSimpan.setOnClickListener {
             tambahData(
                 db,
@@ -50,12 +48,28 @@ class MainActivity : AppCompatActivity() {
                 binding.etIbukota.text.toString()
             )
         }
+
         readData(db)
+        binding.lvData.setOnItemLongClickListener { parent, view, position, id ->
+            val namaProvinsi = dataProvinsi[position]["Pro"]
+            if (namaProvinsi != null) {
+                db.collection("tbProvinsi")
+                    .document(namaProvinsi)
+                    .delete()
+                    .addOnSuccessListener {
+                        Log.d("Firebase", "$namaProvinsi Berhasil dihapus")
+                        readData(db)
+                    }
+                    .addOnFailureListener {
+                        Log.w("Firebase", it.message.toString())
+                    }
+            }
+            true
+        }
     }
 
-    fun tambahData(db: FirebaseFirestore,provinsi:String, ibukota: String) {
+    fun tambahData(db: FirebaseFirestore, provinsi: String, ibukota: String) {
         val dataBaru = dtProvinsi(provinsi, ibukota)
-
         db.collection("tbProvinsi")
             .document(dataBaru.provinsi)
             .set(dataBaru)
@@ -66,8 +80,7 @@ class MainActivity : AppCompatActivity() {
                 readData(db)
             }
             .addOnFailureListener {
-                Log.d("Firebase", it.message.toString()
-                )
+                Log.d("Firebase", it.message.toString())
             }
     }
 
@@ -75,14 +88,12 @@ class MainActivity : AppCompatActivity() {
         db.collection("tbProvinsi").get()
             .addOnSuccessListener { result ->
                 dataProvinsi.clear()
-
                 for (item in result) {
                     val dt: MutableMap<String, String> = HashMap(2)
                     dt["Pro"] = item.data["provinsi"].toString()
                     dt["Ibu"] = item.data["ibukota"].toString()
                     dataProvinsi.add(dt)
                 }
-
                 lvAdapter.notifyDataSetChanged()
             }
             .addOnFailureListener {
