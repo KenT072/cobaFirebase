@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Adapter
 import android.widget.ArrayAdapter
+import android.widget.SimpleAdapter
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -16,8 +17,8 @@ import com.google.firebase.firestore.firestore
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    var dataProvinsi = ArrayList<dtProvinsi>()
-    lateinit var lvAdapter: ArrayAdapter<dtProvinsi>
+    var dataProvinsi: MutableList<Map<String, String>> = ArrayList()
+    lateinit var lvAdapter: SimpleAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,6 +41,14 @@ class MainActivity : AppCompatActivity() {
         )
         binding.lvData.adapter = lvAdapter
 
+        binding.btSimpan.setOnClickListener {
+            tambahData(
+                db,
+                binding.etProvinsi.text.toString(),
+                binding.etIbukota.text.toString()
+            )
+        }
+        readData(db)
     }
 
     fun tambahData(db: FirebaseFirestore,provinsi:String, ibukota: String) {
@@ -48,12 +57,32 @@ class MainActivity : AppCompatActivity() {
             .add(dataBaru)
             .addOnSuccessListener {
                 binding.etProvinsi.setText("")
-                binding.etProvinsi.setText("")
+                binding.etIbukota.setText("")
                 Log.d("Firebase", dataBaru.provinsi + " Berhasil ditambahkan")
+                readData(db)
             }
             .addOnFailureListener {
                 Log.d("Firebase", it.message.toString()
                 )
+            }
+    }
+
+    fun readData(db: FirebaseFirestore) {
+        db.collection("tbProvinsi").get()
+            .addOnSuccessListener { result ->
+                dataProvinsi.clear()
+
+                for (item in result) {
+                    val dt: MutableMap<String, String> = HashMap(2)
+                    dt["Pro"] = item.data["provinsi"].toString()
+                    dt["Ibu"] = item.data["ibukota"].toString()
+                    dataProvinsi.add(dt)
+                }
+
+                lvAdapter.notifyDataSetChanged()
+            }
+            .addOnFailureListener {
+                Log.d("Firebase", it.message.toString())
             }
     }
 }
